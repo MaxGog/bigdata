@@ -1,0 +1,29 @@
+# Python environments and bytecode
+.venv/
+.venv*/
+venv/
+**/.venv/
+**/.venv*/
+**/venv/
+__pycache__/
+*.py[cod]
+**/KeyLLM.txt
+**/catboost_info/
+
+# Large legacy artifacts are not needed to rerun the coursework
+/instructors/teacher_1_game_ai/lab2/legacy-text-classifier.bin
+/instructors/teacher_1_game_ai/lab2/legacy-text-classifier.pkl
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Local IDE and operating-system files
+.idea/
+.vscode/
+.DS_Store
+
+# Local scratch environment directory
+/path/
+
+# This is an independent Git repository; keep it out of the course repository.
+/instructors/teacher_1_game_ai/lab2/emotion/
