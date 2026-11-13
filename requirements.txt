@@ -1,0 +1,3 @@
+# Install dependencies for both instructor tracks.
+-r requirements-game-ai.txt
+-r requirements-bonds.txt

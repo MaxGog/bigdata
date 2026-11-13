@@ -1,0 +1,7 @@
+-r requirements-common.txt
+
+# Models used by the bonds bagging/boosting notebook
+xgboost>=2,<4
+lightgbm>=4,<5
+catboost>=1.2,<2
+apyori>=1.1.2,<2
