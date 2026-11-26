@@ -15,17 +15,12 @@ COLLECTION = "game_ai_dialogues"
 TEXT_COLUMNS = ["situation", "npc_reaction"]
 MODEL_NAME = "paraphrase-multilingual-MiniLM-L12-v2"
 
-LLM_BASE_URL = os.getenv("LLM_BASE_URL", "http://10.10.61.96:10000/v1")
-LLM_MODEL = os.getenv("LLM_MODEL", "qwen3.6-35b-a3b")
+LLM_BASE_URL = os.getenv("LLM_BASE_URL", "http://127.0.0.1:1234/v1")
+LLM_MODEL = os.getenv("LLM_MODEL", "gemma-4-e4b")
 
 
 def load_api_key() -> str:
-    key = os.getenv("LLM_API_KEY")
-    if not key:
-        raise RuntimeError(
-            "Не найден API-ключ. Установите переменную окружения LLM_API_KEY."
-        )
-    return key
+    return os.getenv("LLM_API_KEY", "lm-studio")
 
 
 SYSTEM_PROMPT = (
@@ -40,7 +35,6 @@ _resources = None
 
 
 def get_resources():
-    """Инициализация датасета, эмбеддера и in-memory Qdrant (как в ЛР 6)."""
     global _resources
     if _resources is not None:
         return _resources
@@ -93,7 +87,6 @@ def build_context(hits) -> str:
 
 
 def rag_answer(model, qdrant, llm, question, history, top_k=5, column="situation"):
-    """Полный RAG-цикл: поиск → контекст → LLM."""
     qvec = model.encode(question).tolist()
     hits = qdrant.query_points(
         collection_name=COLLECTION,
@@ -109,7 +102,7 @@ def rag_answer(model, qdrant, llm, question, history, top_k=5, column="situation
     context = build_context(hits)
 
     messages = [{"role": "system", "content": SYSTEM_PROMPT}]
-    messages.extend(history[-6:])  # последние ~3 обмена для связности
+    messages.extend(history[-6:])
     messages.append(
         {
             "role": "user",
@@ -121,6 +114,7 @@ def rag_answer(model, qdrant, llm, question, history, top_k=5, column="situation
         model=LLM_MODEL,
         messages=messages,
         temperature=0.3,
+        max_tokens=512,
     )
     return resp.choices[0].message.content, hits
 
@@ -145,20 +139,26 @@ def main(page: ft.Page):
 
     dataset, model, client = get_resources()
 
-    # Диагностика: видно, куда реально пойдёт запрос и какой моделью
     print(f"[LLM] base_url = {LLM_BASE_URL}")
     print(f"[LLM] model    = {LLM_MODEL}")
 
     llm = OpenAI(
         base_url=LLM_BASE_URL,
         api_key=load_api_key(),
-        timeout=httpx.Timeout(300.0, connect=15.0),
+        timeout=httpx.Timeout(600.0, connect=15.0),
         max_retries=1,
     )
 
+    try:
+        avail = [m.id for m in llm.models.list().data]
+        print(f"[LLM] available models: {avail}")
+        if LLM_MODEL not in avail:
+            print(f"[LLM] WARNING: '{LLM_MODEL}' не найден среди доступных!")
+    except Exception as e:
+        print(f"[LLM] models.list() failed: {e}")
+
     page.controls.clear()
 
-    # ================= ВКЛАДКА ПОИСКА =================
     semantic_state = {"hits": []}
 
     search_type = ft.SegmentedButton(
@@ -393,7 +393,6 @@ def main(page: ft.Page):
         expand=True,
     )
 
-    # ================= ВКЛАДКА RAG-ЧАТА =================
     chat_history: list[dict] = []
     chat_list = ft.ListView(expand=True, spacing=10, auto_scroll=True)
     chat_input = ft.TextField(
@@ -567,7 +566,6 @@ def main(page: ft.Page):
         ),
     )
 
-    # ================= САЙДБАР =================
     sidebar = ft.Container(
         content=ft.Column(
             [
